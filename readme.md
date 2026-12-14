@@ -1,25 +1,34 @@
-### Run with 
+# Plataforma de reservas de hoteles (microservicios)
 
-`docker compose up`
+App tipo Booking para buscar hoteles, ver su información y reservar, construida con una **arquitectura de microservicios en Go** y un frontend en **React**. Todo el sistema se levanta con **Docker Compose**.
 
-<!--
-docker pull mysql:latest
-docker run -d -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=users-api -e MYSQL_PASSWORD=root --name mysql-container mysql:latest
-docker exec -t mysql-container bash
-mysql -uroot -p
-create database `users-api`;
+Proyecto de Arquitectura de Software II (Universidad Católica de Córdoba, 2024), hecho en equipo.
 
-docker pull memcached:latest
-docker run -d -p 11211:11211 --name memcached-container memcached:latest
+## Arquitectura
 
-docker pull mongo:4
-docker run -d -p 27017:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=root --name mongo-container mongo:4
-docker exec -t mongo-container bash
-mongo --username root --password root --authenticationDatabase admin
+| Servicio | Qué hace | Tecnología |
+|---|---|---|
+| `users-api` | Usuarios, login y tokens JWT | Go, MySQL, Memcached |
+| `hotels-api` | Alta, edición y consulta de hoteles; publica cada cambio en una cola | Go, MongoDB, RabbitMQ |
+| `search-api` | Búsqueda de hoteles; se mantiene actualizada consumiendo la cola | Go, Solr, RabbitMQ |
+| `frontend_hoteles` | Interfaz web para clientes y panel de administración | React |
+| `nginx` | Balanceo de carga entre dos instancias de `users-api` | Nginx |
 
-docker pull rabbitmq:4-management
-docker run -d -p 5671:5671 -p 5672:5672 -p 15672:15672 -e RABBITMQ_DEFAULT_USER=root -e RABBITMQ_DEFAULT_PASS=root --name rabbit-container rabbitmq:4-management
+Cuando se crea o modifica un hotel, `hotels-api` publica un mensaje en **RabbitMQ** y `search-api` actualiza el índice de **Solr**. Así la búsqueda queda sincronizada sin que los servicios dependan uno del otro.
 
-docker pull solr:latest
-docker run -d -p 8983:8983 --name solr-container -v $(pwd)/search-api/solr-config:/opt/solr/server/solr/hotels solr:latest solr-create -c hotels
--->
+## Cómo correrlo
+
+```bash
+docker compose up
+```
+
+Levanta MySQL, MongoDB, Memcached, RabbitMQ, Solr, los tres servicios, Nginx y el frontend. En `Hotels.postman_collection.json` está la colección de Postman para probar los endpoints.
+
+## Equipo
+
+Proyecto desarrollado en equipo con Ignacio Aguirre e Iván Arrieta. Mis aportes principales:
+
+- Funcionalidad de **reservas de hoteles**.
+- **Balanceo de carga con Nginx** entre dos instancias de `users-api`.
+- Configuración de **Docker Compose** y de la conexión a **MySQL**.
+- **Tests** de `users-api` y estilos del panel de administración.
